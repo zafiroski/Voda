@@ -1,65 +1,92 @@
-import Image from "next/image";
+import Link from "next/link";
+import { getCityStatuses, toPublicStatus } from "@/lib/city-status";
+import MacedoniaMap, { type PublicCity } from "@/components/MacedoniaMap";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+const PublicHomePage = async () => {
+  const statuses = await getCityStatuses();
+
+  const cities: PublicCity[] = statuses.map((c) => ({
+    id: c.id,
+    name: c.name,
+    latitude: c.latitude,
+    longitude: c.longitude,
+    status: toPublicStatus(c.verdict),
+    lastTested: c.sampledAt ? c.sampledAt.toISOString() : null,
+  }));
+
+  const good = cities.filter((c) => c.status === "GOOD").length;
+  const notGood = cities.filter((c) => c.status === "NOT_GOOD").length;
+  const noData = cities.filter((c) => c.status === "NO_DATA").length;
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <div className="min-h-screen">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">💧</span>
+            <div>
+              <div className="text-xl font-bold tracking-tight text-sky-700">Voda</div>
+              <div className="text-xs text-slate-500">Drinking water quality · Macedonia</div>
+            </div>
+          </div>
+          <Link
+            href="/login"
+            className="rounded-lg bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+          >
+            Lab login
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <div className="text-center">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+            Is the water safe to drink in your city?
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mx-auto mt-3 max-w-2xl text-slate-600">
+            Hover over your city on the map to see the latest drinking-water
+            status, based on daily laboratory testing.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Summary counts */}
+        <div className="mx-auto mt-8 grid max-w-2xl grid-cols-3 gap-4">
+          <StatCard label="Good" value={good} color="text-green-700" bg="bg-green-50" />
+          <StatCard label="Not good" value={notGood} color="text-red-700" bg="bg-red-50" />
+          <StatCard label="No data" value={noData} color="text-slate-600" bg="bg-slate-100" />
         </div>
+
+        {/* Map */}
+        <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <MacedoniaMap cities={cities} />
+        </div>
+
+        <p className="mt-6 text-center text-xs text-slate-400">
+          Data entered by authorized laboratory staff. Status reflects the most
+          recent tested sample per city.
+        </p>
       </main>
     </div>
   );
-}
+};
+
+export default PublicHomePage;
+
+const StatCard = ({
+  label,
+  value,
+  color,
+  bg,
+}: {
+  label: string;
+  value: number;
+  color: string;
+  bg: string;
+}) => (
+  <div className={`rounded-xl ${bg} p-4 text-center`}>
+    <div className={`text-3xl font-bold ${color}`}>{value}</div>
+    <div className="mt-1 text-sm font-medium text-slate-600">{label}</div>
+  </div>
+);

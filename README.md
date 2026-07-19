@@ -1,36 +1,83 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 💧 Voda — Drinking Water Quality Tracker for Macedonia
 
-## Getting Started
+A full-stack web app for laboratory staff to record daily drinking-water
+measurements per city and automatically decide whether the water is **safe to
+drink**, plus a **public interactive map** where anyone can hover over their city
+to see the latest status.
 
-First, run the development server:
+## Features
+
+- **Public map** (`/`) — interactive map of Macedonia; hover a city to see
+  `GOOD` / `NOT GOOD` / `NO DATA` and the last-tested date. No login required.
+- **Automatic verdict** — each reading is compared against EU/WHO drinking-water
+  thresholds and marked `Safe` / `Unsafe` / `Incomplete`, with the failing
+  parameter named (e.g. `Nitrate 62 > 50 mg/L`). Verdict previews live as you type.
+- **Lab dashboard** — every city with its latest verdict at a glance.
+- **Data entry & history** — per-city reading history with trend charts (Recharts).
+- **Reports** — filter by city/date, download **CSV**, or print/save as **PDF**.
+- **Roles** — `ADMIN` manages cities, parameters (with configurable thresholds),
+  and users; `LAB_TECH` enters and views readings. Every reading records its author.
+
+## Tech stack
+
+Next.js 16 (App Router, TypeScript) · Tailwind CSS · Prisma 6 + SQLite ·
+Auth.js v5 (credentials) · Recharts · Zod · Vitest.
+
+## Getting started
+
+Requires **Node ≥ 20** (developed on Node 24).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install            # installs deps and generates the Prisma client
+npm run db:migrate     # creates the SQLite database (prisma/dev.db)
+npm run db:seed        # seeds admin user, cities, and standard parameters
+npm run dev            # starts the app on http://localhost:3210
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app runs on **port 3210** (not the default 3000) — set in `package.json`
+and `AUTH_URL`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Default admin login
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Seeded from `.env` (`SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`):
 
-## Learn More
+- **Email:** `zoranzafiroski@gmail.com`
+- **Password:** `watertracker123`  ← change after first login.
 
-To learn more about Next.js, take a look at the following resources:
+## Environment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Copy `.env.example` to `.env` and adjust. Key vars: `DATABASE_URL`,
+`AUTH_SECRET`, `AUTH_URL`, and the `SEED_ADMIN_*` values.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+To move from SQLite to Postgres: set `provider = "postgresql"` in
+`prisma/schema.prisma` and point `DATABASE_URL` at your Postgres instance, then
+re-run the migrate + seed commands.
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Command | Description |
+|---|---|
+| `npm run dev` | Dev server on port 3210 |
+| `npm run build` / `npm start` | Production build / serve (port 3210) |
+| `npm run db:migrate` | Apply Prisma migrations |
+| `npm run db:seed` | Seed admin, cities, parameters |
+| `npm run db:reset` | Reset DB and re-seed |
+| `npm test` | Run Vitest unit tests |
+| `npm run lint` | ESLint |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+```
+app/
+  page.tsx              Public map (no auth)
+  login/                Sign-in
+  (app)/                Authenticated area (dashboard, readings, cities, reports, admin)
+  api/                  REST endpoints (readings, cities, parameters, users, export, auth)
+  generated/prisma/     Generated Prisma client (git-ignored)
+components/             UI + admin managers + MacedoniaMap
+lib/                    domain, verdict logic, prisma, auth helpers, export, map projection
+prisma/                 schema, migrations, seed
+```
+
+Standard water parameters and their thresholds live in `lib/domain.ts` and are
+also editable at runtime in **Admin → Parameters**.

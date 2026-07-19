@@ -1,0 +1,85 @@
+// Voda — drinking water quality tracker for Macedonia
+// Datasource is SQLite for local dev. To move to Postgres, change `provider`
+// to "postgresql" and point DATABASE_URL at your Postgres instance.
+//
+// Note: SQLite does not support Prisma enums, so role / comparison / verdict
+// are stored as String and validated in application code (see lib/domain.ts).
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("LAB_TECH") // "ADMIN" | "LAB_TECH"
+  createdAt    DateTime  @default(now())
+  readings     Reading[]
+}
+
+model City {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  region    String?
+  latitude  Float? // for the public map (WGS84)
+  longitude Float?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  readings  Reading[]
+
+  @@index([active])
+}
+
+model Parameter {
+  id         String   @id @default(cuid())
+  key        String   @unique // stable machine key, e.g. "ph", "nitrate"
+  name       String
+  unit       String
+  minValue   Float?
+  maxValue   Float?
+  comparison String // "RANGE" | "MAX" | "MIN" | "MAX_ZERO" | "INFO"
+  required   Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  active     Boolean  @default(true)
+  values     Value[]
+
+  @@index([active, sortOrder])
+}
+
+model Reading {
+  id            String   @id @default(cuid())
+  city          City     @relation(fields: [cityId], references: [id])
+  cityId        String
+  sampledAt     DateTime
+  samplingPoint String?
+  notes         String?
+  createdBy     User     @relation(fields: [createdById], references: [id])
+  createdById   String
+  verdict       String   @default("INCOMPLETE") // "SAFE" | "UNSAFE" | "INCOMPLETE"
+  createdAt     DateTime @default(now())
+  values        Value[]
+
+  @@index([cityId, sampledAt])
+  @@index([verdict])
+}
+
+model Value {
+  id          String    @id @default(cuid())
+  reading     Reading   @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  readingId   String
+  parameter   Parameter @relation(fields: [parameterId], references: [id])
+  parameterId String
+  value       Float?
+  textValue   String?
+  pass        Boolean?
+
+  @@unique([readingId, parameterId])
+}
