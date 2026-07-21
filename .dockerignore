@@ -1,0 +1,30 @@
+# Host artifacts that must NOT enter the image — the container builds its own.
+node_modules
+.next
+out
+build
+
+# CRITICAL: the host's Prisma client is generated for macOS. It must be
+# regenerated inside the image for Linux, so never copy the host copy.
+app/generated
+
+# Secrets / local env — provided at runtime via docker-compose, not baked in.
+.env
+.env.*
+
+# Local SQLite dev database (the container uses its own file on a named volume).
+prisma/*.db
+prisma/*.db-journal
+
+# VCS / misc
+.git
+.gitignore
+.DS_Store
+*.tsbuildinfo
+coverage
+npm-debug.log*
+.vercel
+
+# Docs — not needed at runtime
+README.md
+DEPLOYMENT.md
